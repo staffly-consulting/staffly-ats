@@ -399,6 +399,39 @@ async function main() {
       check("no invented nationality", d.nationality === null, d.nationality);
       console.log(`  cost:  $${sparse.usage.estimatedCostUsd.toFixed(5)}\n`);
     }
+
+    // Ingestion-time "is this a resume?" check.
+    const { classifyDocument, CLASSIFIER_MODEL } =
+      await import("../src/lib/document-classifier");
+    console.log(`\n--- live classification (${CLASSIFIER_MODEL}) ---`);
+
+    const resumeVerdict = await classifyDocument(
+      buildPdf(RESUME_LINES),
+      "ada.pdf",
+      "application/pdf",
+    );
+    check("resume is kept", resumeVerdict.keep, resumeVerdict.reason);
+
+    const invoiceVerdict = await classifyDocument(
+      buildPdf([
+        "INVOICE #INV-20481",
+        "Northwind Office Supplies Ltd, 14 Dock Road, Leeds LS1 4AB",
+        "Bill to: Acme Recruiting, Accounts Payable",
+        "Invoice date: 03 Nov 2026    Due: 03 Dec 2026",
+        "",
+        "Qty  Description                    Unit     Total",
+        "20   A4 copier paper (box)          24.00    480.00",
+        "4    Toner cartridge, black         62.50    250.00",
+        "",
+        "Subtotal 730.00   VAT 20% 146.00   Total due GBP 876.00",
+        "Pay by bank transfer to sort code 12-34-56, account 87654321.",
+        "Thank you for your business. Questions: billing@northwind.example",
+        "Please retain this invoice for your records.",
+      ]),
+      "INV-20481.pdf",
+      "application/pdf",
+    );
+    check("invoice is rejected", !invoiceVerdict.keep, invoiceVerdict.reason);
   }
 
   console.log(

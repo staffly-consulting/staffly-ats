@@ -6,6 +6,7 @@ import {
   safeFilename,
   type InboundAttachment,
 } from "@/lib/inbound-email";
+import { classifyDocument } from "@/lib/document-classifier";
 import { checkIngestionAllowance } from "@/lib/entitlements";
 import { prisma } from "@/lib/prisma";
 import {
@@ -29,9 +30,11 @@ import {
  * retries of later ones — which is what keeps this from producing duplicate
  * candidates on a partial failure.
  *
- * Deliberately NOT done here: reading the file. Candidate name and email come
- * from the *envelope* (who sent the mail), not the resume. Parsing the document
- * is the AI extraction step.
+ * The file is read here only to answer "is this a resume?" (see
+ * `document-classifier.ts`), so non-resume PDFs are dropped before they become
+ * candidates. Candidate name and email still come from the *envelope* (who
+ * sent the mail), not the resume. Parsing the document is the AI extraction
+ * step.
  */
 
 type ResumeReceived = StafflyEvents["resume/received"];
@@ -380,6 +383,7 @@ export const processInboundResume = inngest.createFunction(
       key: string;
       usage: Awaited<ReturnType<typeof recordApplicationUsage>>;
     }[] = [];
+    let notResume = 0;
 
     for (const [position, target] of accepted.entries()) {
       const candidateId = candidateIds[position];
@@ -389,7 +393,8 @@ export const processInboundResume = inngest.createFunction(
       const uploaded = await step.run(
         `upload-resume-${position}`,
         async (): Promise<
-          { key: string; bytes: number } | { skipped: string }
+          | { key: string; bytes: number }
+          | { skipped: string; notResume?: boolean }
         > => {
           const fileBody = await loadAttachmentBody(
             attachment,
@@ -405,6 +410,26 @@ export const processInboundResume = inngest.createFunction(
             return { skipped: fileBody.error };
           }
 
+          // Checked before upload: a rejected document never reaches storage,
+          // never becomes a candidate, and never counts against the pool.
+          // Done in this step because the bytes are already here — passing
+          // them to a step of their own would push megabytes through Inngest
+          // state. A model hiccup re-runs the download too, which is cheap.
+          const verdict = await classifyDocument(
+            Buffer.from(fileBody.base64, "base64"),
+            target.filename,
+            target.contentType,
+          );
+          if (!verdict.keep) {
+            logger.info(
+              `[process-resume] rejecting "${filename}" on ${messageId}: ${verdict.reason}`,
+            );
+            return { skipped: verdict.reason, notResume: true };
+          }
+          logger.info(
+            `[process-resume] CLASSIFY "${filename}" kept: ${verdict.reason}`,
+          );
+
           const stored = await uploadObject(
             resumeObjectPath(orgId, candidateId, filename),
             Buffer.from(fileBody.base64, "base64"),
@@ -414,7 +439,10 @@ export const processInboundResume = inngest.createFunction(
         },
       );
 
-      if ("skipped" in uploaded) continue;
+      if ("skipped" in uploaded) {
+        if (uploaded.notResume) notResume += 1;
+        continue;
+      }
 
       await step.run(`create-candidate-${position}`, async () => {
         await prisma.candidate.upsert({
@@ -496,8 +524,8 @@ export const processInboundResume = inngest.createFunction(
     logger.info(
       `[process-resume] DONE org=${orgId} messageId=${messageId} created=${results.length} skippedAtTriage=${
         triage.skipped.length
-      } overTrialCap=${overCap} failedToDownload=${
-        accepted.length - results.length
+      } overTrialCap=${overCap} notResume=${notResume} failedToDownload=${
+        accepted.length - results.length - notResume
       } bodySource=${
         body.text ? "present" : "empty"
       } rawEmailKey=${rawEmailKey}`,
@@ -506,6 +534,7 @@ export const processInboundResume = inngest.createFunction(
     return {
       candidatesCreated: results.length,
       skipped: triage.skipped.length,
+      notResume,
       overTrialCap: overCap,
       rawEmailKey,
     };
