@@ -42,6 +42,14 @@ export const PERMISSIONS = {
   BILLING_MANAGE: "BILLING_MANAGE",
   /** Invite, change roles, and remove members. */
   MEMBER_MANAGE: "MEMBER_MANAGE",
+  /**
+   * Change the org's logo, color and client-facing name.
+   *
+   * Admin-only: branding is the agency's identity on every document sent to a
+   * client and on its public apply page — an account-level decision, like the
+   * inbox, not part of running a search.
+   */
+  BRANDING_MANAGE: "BRANDING_MANAGE",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -71,6 +79,7 @@ const ROLE_PERMISSIONS: Record<OrgRole, readonly Permission[]> = {
     PERMISSIONS.INBOX_MANAGE,
     PERMISSIONS.BILLING_MANAGE,
     PERMISSIONS.MEMBER_MANAGE,
+    PERMISSIONS.BRANDING_MANAGE,
   ],
   // Everything about running a search, nothing about the account behind it.
   // A recruiter cannot cancel the subscription, rewire the inbox every

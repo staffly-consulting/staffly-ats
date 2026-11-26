@@ -11,6 +11,10 @@ import type { JobPostStatus } from "@prisma/client";
 import { CandidateDetailSheet } from "@/components/dashboard/candidate-detail-sheet";
 import { setCandidateReadAction } from "@/app/(dashboard)/dashboard/candidate-actions";
 import { CandidateFilterBar } from "@/components/dashboard/candidate-filters";
+import {
+  ResumeDownloadDialog,
+  type ProfileAccess,
+} from "@/components/dashboard/resume-download-dialog";
 import { CandidateStatusPill } from "@/components/dashboard/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,6 +70,7 @@ export function CandidateTable({
   totalCount,
   canDecide,
   jobPost,
+  profileAccess,
 }: {
   candidates: JobPostCandidate[];
   universities: string[];
@@ -80,6 +85,8 @@ export function CandidateTable({
   canDecide: boolean;
   /** The post being viewed; the sheet offers to close it after a hire. */
   jobPost: { id: string; status: JobPostStatus };
+  /** Whether the formatted (branded) profile can be downloaded. */
+  profileAccess: ProfileAccess;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -123,6 +130,10 @@ export function CandidateTable({
   }, [candidates, query]);
 
   const selected = candidates.find((c) => c.id === selectedId) ?? null;
+
+  /** The candidate whose resume download dialog is open. */
+  const [downloadId, setDownloadId] = useState<string | null>(null);
+  const downloading = candidates.find((c) => c.id === downloadId) ?? null;
 
   function openResume(candidateId: string) {
     startTransition(async () => {
@@ -321,7 +332,7 @@ export function CandidateTable({
                       size="sm"
                       className="h-7 max-w-full justify-start px-1.5 text-xs"
                       disabled={pending}
-                      onClick={() => openResume(candidate.id)}
+                      onClick={() => setDownloadId(candidate.id)}
                     >
                       <FileText className="size-3.5 shrink-0" />
                       <span className="truncate">
@@ -379,8 +390,25 @@ export function CandidateTable({
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}
-        onOpenResume={openResume}
+        onOpenResume={setDownloadId}
         resumePending={pending}
+      />
+
+      <ResumeDownloadDialog
+        candidate={
+          downloading
+            ? {
+                id: downloading.id,
+                name: downloading.extracted?.fullName ?? downloading.name,
+                extracted: downloading.extracted !== null,
+              }
+            : null
+        }
+        access={profileAccess}
+        onOpenOriginal={openResume}
+        onOpenChange={(open) => {
+          if (!open) setDownloadId(null);
+        }}
       />
     </div>
   );

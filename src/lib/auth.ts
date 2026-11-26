@@ -265,6 +265,8 @@ const PERMISSION_DENIED_MESSAGE: Record<Permission, string> = {
     "Only admins can manage billing for this organization. Ask an admin in your organization.",
   MEMBER_MANAGE:
     "Only admins can manage members. Ask an admin in your organization.",
+  BRANDING_MANAGE:
+    "Only admins can change the organization's branding. Ask an admin in your organization.",
 };
 
 /**

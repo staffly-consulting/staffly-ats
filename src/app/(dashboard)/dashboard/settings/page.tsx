@@ -9,6 +9,7 @@ import { Building2, Mail, Users } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatTile } from "@/components/dashboard/stat-tile";
 import { BillingPanel } from "@/components/dashboard/billing-panel";
+import { BrandingSettings } from "@/components/dashboard/branding-settings";
 import { CheckoutResultBanner } from "@/components/dashboard/checkout-result-banner";
 import { UniversityManager } from "@/components/dashboard/university-manager";
 import { Badge } from "@/components/ui/badge";
@@ -21,10 +22,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { requireOrgContext } from "@/lib/auth";
+import { checkPermission, requireOrgContext } from "@/lib/auth";
+import { getOrgBranding } from "@/lib/branding";
 import { getEmailInbox } from "@/lib/email-inbox";
 import { checkFeature, getOrgBilling } from "@/lib/entitlements";
 import { getOrgSettings } from "@/lib/org";
+import { PERMISSIONS } from "@/lib/permissions";
 import { FEATURES, PLANS } from "@/lib/plans";
 import { isStripeConfigured } from "@/lib/stripe";
 import { listUniversityPreferences } from "@/lib/universities";
@@ -51,19 +54,31 @@ export default async function SettingsPage({
   /** `?checkout=success|cancelled`, set by Stripe's return URLs. */
   searchParams: Promise<{ checkout?: string }>;
 }) {
-  const { orgId } = await requireOrgContext();
+  const context = await requireOrgContext();
+  const { orgId } = context;
   const { checkout } = await searchParams;
 
-  const [org, inbox, universities, billing, canManageUniversities] =
-    await Promise.all([
-      getOrgSettings(orgId),
-      getEmailInbox(orgId),
-      listUniversityPreferences(orgId),
-      getOrgBilling(orgId),
-      checkFeature(orgId, FEATURES.UNIVERSITY_PREFERENCES),
-    ]);
+  const [
+    org,
+    inbox,
+    universities,
+    billing,
+    canManageUniversities,
+    branding,
+    hasBranding,
+    canEditBranding,
+  ] = await Promise.all([
+    getOrgSettings(orgId),
+    getEmailInbox(orgId),
+    listUniversityPreferences(orgId),
+    getOrgBilling(orgId),
+    checkFeature(orgId, FEATURES.UNIVERSITY_PREFERENCES),
+    getOrgBranding(orgId),
+    checkFeature(orgId, FEATURES.BRANDED_PROFILES),
+    checkPermission(context, PERMISSIONS.BRANDING_MANAGE),
+  ]);
 
-  if (!org) notFound();
+  if (!org || !branding) notFound();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -168,6 +183,16 @@ export default async function SettingsPage({
           </Button>
         </CardContent>
       </Card>
+
+      <BrandingSettings
+        orgName={org.name}
+        displayName={branding.raw.displayName}
+        color={branding.raw.color}
+        footerText={branding.raw.footerText}
+        logoUrl={branding.logoUrl}
+        locked={!hasBranding}
+        canEdit={canEditBranding}
+      />
 
       <UniversityManager
         universities={universities}

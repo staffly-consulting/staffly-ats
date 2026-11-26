@@ -28,6 +28,8 @@
     "email:realias": "tsx scripts/realias-inboxes.ts",
     "test:i18n": "tsx scripts/i18n.test.ts",
     "test:permissions": "tsx scripts/permissions.test.ts",
+    "test:branding": "tsx scripts/branding.test.ts",
+    "test:profile-pdf": "tsx scripts/profile-pdf.test.ts",
     "test:rls": "tsx scripts/rls-coverage.test.ts",
     "test:hidden-text": "tsx --conditions=react-server scripts/hidden-text.test.ts",
     "seed:sample": "tsx --conditions=react-server scripts/seed-sample-data.ts"
@@ -38,6 +40,7 @@
     "@hookform/resolvers": "^5.9.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
+    "@react-pdf/renderer": "^4.9.1",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",
     "class-variance-authority": "^0.7.1",

@@ -21,7 +21,9 @@ import { StatTile } from "@/components/dashboard/stat-tile";
 import { JobStatusPill } from "@/components/dashboard/status-pill";
 import { Button } from "@/components/ui/button";
 import { checkPermission, requireOrgContext } from "@/lib/auth";
+import { checkFeature } from "@/lib/entitlements";
 import { PERMISSIONS } from "@/lib/permissions";
+import { FEATURES } from "@/lib/plans";
 import { parseDecisionFilter } from "@/lib/hiring-stage";
 import { getJobPost } from "@/lib/job-posts";
 import {
@@ -104,12 +106,14 @@ export default async function JobCandidatesPage({
 
   // Scoped by org inside the query: a job post id from another tenant returns
   // null and 404s rather than rendering.
-  const [job, allUniversities, canWrite, canExport] = await Promise.all([
-    getJobPost(orgId, jobId),
-    listUniversityPreferences(orgId),
-    checkPermission(context, PERMISSIONS.JOB_POST_WRITE),
-    checkPermission(context, PERMISSIONS.CANDIDATE_EXPORT),
-  ]);
+  const [job, allUniversities, canWrite, canExport, hasBrandedProfiles] =
+    await Promise.all([
+      getJobPost(orgId, jobId),
+      listUniversityPreferences(orgId),
+      checkPermission(context, PERMISSIONS.JOB_POST_WRITE),
+      checkPermission(context, PERMISSIONS.CANDIDATE_EXPORT),
+      checkFeature(orgId, FEATURES.BRANDED_PROFILES),
+    ]);
 
   // `getJobPost` filters on orgId, so another tenant's id resolves to null and
   // 404s here — deliberately indistinguishable from an id that never existed.
@@ -257,6 +261,7 @@ export default async function JobCandidatesPage({
         <CandidateTable
           canDecide={canWrite}
           jobPost={{ id: job.id, status: job.status }}
+          profileAccess={{ hasFeature: hasBrandedProfiles, canExport }}
           candidates={candidates}
           universities={facets.universities}
           nationalities={facets.nationalities}

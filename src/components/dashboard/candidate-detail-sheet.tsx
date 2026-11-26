@@ -792,7 +792,7 @@ export function CandidateDetailSheet({
                 ) : (
                   <FileText className="size-4 text-brand" />
                 )}
-                {resumePending ? "Opening…" : "Open resume"}
+                {resumePending ? "Opening…" : "Download resume"}
               </Button>
 
               {/* Hidden for VIEWER, and refused again in the action — the

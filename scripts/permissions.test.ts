@@ -83,6 +83,10 @@ console.log("\n--- recruiters run searches but do not run the account ---");
     !roleCan("RECRUITER", PERMISSIONS.INBOX_MANAGE),
   );
   check(
+    "RECRUITER cannot change the org's branding",
+    !roleCan("RECRUITER", PERMISSIONS.BRANDING_MANAGE),
+  );
+  check(
     "RECRUITER cannot manage members",
     !roleCan("RECRUITER", PERMISSIONS.MEMBER_MANAGE),
   );

@@ -41,6 +41,21 @@ export function rawEmailObjectPath(orgId: string, messageId: string): string {
   return `${orgId}/_raw-emails/${safeId}.json`;
 }
 
+/**
+ * `{orgId}/_branding/logo-{stamp}.{ext}`.
+ *
+ * A fresh name per upload rather than a fixed `logo.png`, so a replaced logo
+ * can never be served from a stale cache under the old name, and the previous
+ * object is deleted only after the database points at the new one.
+ */
+export function brandingLogoObjectPath(
+  orgId: string,
+  extension: string,
+  stamp: number = Date.now(),
+): string {
+  return `${orgId}/_branding/logo-${stamp}.${extension}`;
+}
+
 export async function uploadObject(
   path: string,
   body: Uint8Array | string,
@@ -97,6 +112,21 @@ export async function downloadObject(
     bytes: new Uint8Array(await data.arrayBuffer()),
     contentType: data.type || "application/octet-stream",
   };
+}
+
+/**
+ * Removes one object. Never throws: callers use it for cleanup after the
+ * database already points elsewhere, where a failure leaves an orphaned file
+ * (swept with the org on deletion) rather than a broken record.
+ */
+export async function deleteObject(key: string): Promise<void> {
+  const supabase = createServiceRoleSupabaseClient();
+  const path = key.startsWith(`${RESUME_BUCKET}/`)
+    ? key.slice(RESUME_BUCKET.length + 1)
+    : key;
+
+  const { error } = await supabase.storage.from(RESUME_BUCKET).remove([path]);
+  if (error) console.error(`[storage] could not remove ${key}`, error);
 }
 
 /**

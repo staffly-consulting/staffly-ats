@@ -140,6 +140,19 @@ check(
 );
 
 check(
+  "Shortlist has NO branded profiles",
+  !hasFeature(org("SHORTLIST"), FEATURES.BRANDED_PROFILES),
+);
+check(
+  "Pipeline has branded profiles",
+  hasFeature(org("PIPELINE"), FEATURES.BRANDED_PROFILES),
+);
+check(
+  "Talent Pool has branded profiles too",
+  hasFeature(org("TALENT_POOL"), FEATURES.BRANDED_PROFILES),
+);
+
+check(
   "Shortlist has NO API/export",
   !hasFeature(org("SHORTLIST"), FEATURES.API_ACCESS),
 );

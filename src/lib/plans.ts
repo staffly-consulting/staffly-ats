@@ -130,6 +130,15 @@ export const FEATURES = {
   REFERRAL_PRIORITY: "REFERRAL_PRIORITY",
   UNIVERSITY_PREFERENCES: "UNIVERSITY_PREFERENCES",
   API_ACCESS: "API_ACCESS",
+  /**
+   * Org branding and the branded, client-ready candidate profile PDF.
+   *
+   * Not in conflict with the export note below: the plain shortlist export and
+   * the original resume stay free on every plan. This gates *presentation* —
+   * the agency's logo on a document it sends to its own client — not access
+   * to the data.
+   */
+  BRANDED_PROFILES: "BRANDED_PROFILES",
 } as const;
 
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
@@ -139,12 +148,14 @@ const FEATURE_MINIMUM: Record<Feature, PlanTier> = {
   REFERRAL_PRIORITY: "PIPELINE",
   UNIVERSITY_PREFERENCES: "PIPELINE",
   API_ACCESS: "TALENT_POOL",
+  BRANDED_PROFILES: "PIPELINE",
 };
 
 export const FEATURE_LABELS: Record<Feature, string> = {
   REFERRAL_PRIORITY: "Referral prioritization",
   UNIVERSITY_PREFERENCES: "University preferences",
   API_ACCESS: "API access and integrations",
+  BRANDED_PROFILES: "Branding and client-ready candidate profiles",
 };
 
 /**
