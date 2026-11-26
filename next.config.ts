@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/candidates/[id]/profile": ["./src/assets/fonts/*.ttf"],
     "/api/branding/preview": ["./src/assets/fonts/*.ttf"],
+    "/api/candidates/download": ["./src/assets/fonts/*.ttf"],
   },
   experimental: {
     serverActions: {

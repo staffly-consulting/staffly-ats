@@ -302,6 +302,15 @@
     "downloadPdf": "Download PDF",
     "working": "Preparing…",
     "downloaded": "Profile downloaded",
+    "titleBulk": "Download {count, plural, one {# candidate} other {# candidates}}",
+    "descriptionBulk": "Everything comes in one ZIP file.",
+    "formattedBulk": "Formatted profiles (PDF)",
+    "originalBulk": "Original resumes",
+    "noneExtracted": "None of the selected resumes have been read yet.",
+    "someNotExtracted": "{count, plural, one {# resume hasn't} other {# resumes haven't}} been read yet and will be left out.",
+    "downloadZip": "Download ZIP",
+    "downloadedBulk": "Download ready",
+    "downloadedPartial": "Downloaded. {count, plural, one {# candidate was} other {# candidates were}} left out; see \"NOT INCLUDED.txt\" in the ZIP.",
     "failed": "Could not download the profile",
     "network": "Check your connection and try again."
   }

@@ -13,11 +13,14 @@ import { setCandidateReadAction } from "@/app/(dashboard)/dashboard/candidate-ac
 import { CandidateFilterBar } from "@/components/dashboard/candidate-filters";
 import {
   ResumeDownloadDialog,
+  type DownloadTarget,
   type ProfileAccess,
 } from "@/components/dashboard/resume-download-dialog";
+import { SelectionBar } from "@/components/dashboard/selection-bar";
 import { CandidateStatusPill } from "@/components/dashboard/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -131,9 +134,48 @@ export function CandidateTable({
 
   const selected = candidates.find((c) => c.id === selectedId) ?? null;
 
-  /** The candidate whose resume download dialog is open. */
-  const [downloadId, setDownloadId] = useState<string | null>(null);
-  const downloading = candidates.find((c) => c.id === downloadId) ?? null;
+  /** What the download dialog is open for: one candidate or the selection. */
+  const [downloadTarget, setDownloadTarget] = useState<DownloadTarget | null>(
+    null,
+  );
+
+  /**
+   * Ticked candidates, for bulk download. Ids only; anything filtered out of
+   * view is dropped from the effective selection below rather than silently
+   * downloaded — the ZIP must match what the recruiter can see ticked.
+   */
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const selection = visible.filter((c) => checked.has(c.id));
+  const allVisibleChecked =
+    visible.length > 0 && selection.length === visible.length;
+
+  function toggle(candidateId: string, on: boolean) {
+    setChecked((current) => {
+      const next = new Set(current);
+      if (on) next.add(candidateId);
+      else next.delete(candidateId);
+      return next;
+    });
+  }
+
+  function toggleAll(on: boolean) {
+    setChecked(on ? new Set(visible.map((c) => c.id)) : new Set());
+  }
+
+  function asDownload(candidate: JobPostCandidate) {
+    return {
+      id: candidate.id,
+      name: candidate.extracted?.fullName ?? candidate.name,
+      extracted: candidate.extracted !== null,
+    };
+  }
+
+  function downloadOne(candidateId: string) {
+    const candidate = candidates.find((c) => c.id === candidateId);
+    if (candidate) {
+      setDownloadTarget({ kind: "single", candidate: asDownload(candidate) });
+    }
+  }
 
   function openResume(candidateId: string) {
     startTransition(async () => {
@@ -175,11 +217,35 @@ export function CandidateTable({
         onQueryChange={setQuery}
       />
 
+      <SelectionBar
+        count={selection.length}
+        onDownload={() =>
+          setDownloadTarget({
+            kind: "bulk",
+            candidates: selection.map(asDownload),
+          })
+        }
+        onClear={() => toggleAll(false)}
+      />
+
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
+                <TableHead className="w-8 pr-0">
+                  <Checkbox
+                    aria-label="Select all candidates shown"
+                    checked={
+                      allVisibleChecked
+                        ? true
+                        : selection.length > 0
+                          ? "indeterminate"
+                          : false
+                    }
+                    onCheckedChange={(value) => toggleAll(value === true)}
+                  />
+                </TableHead>
                 {/* Unread dot. No label — the marker is decorative and the
                     state is announced in each row's aria-label. */}
                 <TableHead className="w-6 pr-0">
@@ -198,7 +264,7 @@ export function CandidateTable({
             <TableBody>
               {visible.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={9} className="py-14 text-center">
+                  <TableCell colSpan={10} className="py-14 text-center">
                     <p className="text-sm font-medium">
                       No candidates match these filters
                     </p>
@@ -239,6 +305,20 @@ export function CandidateTable({
                     selectedId === candidate.id && "bg-accent/60",
                   )}
                 >
+                  {/* Its own click target: ticking must not open the sheet. */}
+                  <TableCell
+                    className="w-8 pr-0"
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => event.stopPropagation()}
+                  >
+                    <Checkbox
+                      aria-label={`Select ${candidate.name ?? "candidate"}`}
+                      checked={checked.has(candidate.id)}
+                      onCheckedChange={(value) =>
+                        toggle(candidate.id, value === true)
+                      }
+                    />
+                  </TableCell>
                   {/* Unread marker. A dot rather than bold text: the row
                       already carries a score badge and a status pill, and
                       re-weighting the whole row for this would compete with
@@ -332,7 +412,7 @@ export function CandidateTable({
                       size="sm"
                       className="h-7 max-w-full justify-start px-1.5 text-xs"
                       disabled={pending}
-                      onClick={() => setDownloadId(candidate.id)}
+                      onClick={() => downloadOne(candidate.id)}
                     >
                       <FileText className="size-3.5 shrink-0" />
                       <span className="truncate">
@@ -390,25 +470,18 @@ export function CandidateTable({
         onOpenChange={(open) => {
           if (!open) setSelectedId(null);
         }}
-        onOpenResume={setDownloadId}
+        onOpenResume={downloadOne}
         resumePending={pending}
       />
 
       <ResumeDownloadDialog
-        candidate={
-          downloading
-            ? {
-                id: downloading.id,
-                name: downloading.extracted?.fullName ?? downloading.name,
-                extracted: downloading.extracted !== null,
-              }
-            : null
-        }
+        target={downloadTarget}
         access={profileAccess}
         onOpenOriginal={openResume}
         onOpenChange={(open) => {
-          if (!open) setDownloadId(null);
+          if (!open) setDownloadTarget(null);
         }}
+        onDownloaded={() => toggleAll(false)}
       />
     </div>
   );

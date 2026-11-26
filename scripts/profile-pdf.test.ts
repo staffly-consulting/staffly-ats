@@ -10,13 +10,19 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { strToU8, unzipSync, zipSync } from "fflate";
+
 import { profileFilename, renderProfilePdf } from "../src/lib/profile-pdf/render";
 import type { ProfileBrand, ProfileData } from "../src/lib/profile-pdf/render";
 import { sampleProfile } from "../src/lib/profile-pdf/sample";
 import {
+  BULK_DOWNLOAD_LIMIT,
+  bulkDownloadSchema,
   clientSafeSummary,
   parseProfileOptions,
   profileOptionsQuery,
+  uniqueNames,
+  zipEntryName,
 } from "../src/lib/validations/profile-export";
 import type { ExtractedResumeData } from "../src/lib/validations/resume";
 
@@ -118,6 +124,65 @@ async function main() {
     check("injection note is removed", !/instruct/i.test(cleaned), cleaned);
     check("real summary is kept", cleaned.startsWith("Senior engineer"), cleaned);
     check("null summary → empty", clientSafeSummary(null) === "");
+  }
+
+  console.log("\n--- bulk request ---");
+  {
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const parse = (body: unknown) => bulkDownloadSchema.safeParse(body);
+
+    const minimal = parse({ candidateIds: [id(1)], kind: "formatted" });
+    check(
+      "contact hidden when the flag is omitted",
+      minimal.success && minimal.data.hideContact === true,
+    );
+    check(
+      "score off when the flag is omitted",
+      minimal.success && minimal.data.includeScore === false,
+    );
+    check(
+      "duplicate ids collapse",
+      (() => {
+        const r = parse({ candidateIds: [id(1), id(1)], kind: "original" });
+        return r.success && r.data.candidateIds.length === 1;
+      })(),
+    );
+    check("empty selection rejected", !parse({ candidateIds: [], kind: "original" }).success);
+    check(
+      `more than ${BULK_DOWNLOAD_LIMIT} rejected`,
+      !parse({
+        candidateIds: Array.from({ length: BULK_DOWNLOAD_LIMIT + 1 }, (_, i) => id(i)),
+        kind: "original",
+      }).success,
+    );
+    check(
+      "non-uuid ids rejected",
+      !parse({ candidateIds: ["../../etc/passwd"], kind: "original" }).success,
+    );
+    check("unknown kind rejected", !parse({ candidateIds: [id(1)], kind: "all" }).success);
+  }
+
+  console.log("\n--- zip entry names ---");
+  {
+    check("Thai names are kept", zipEntryName("พิมพ์ชนก ศรีสุวรรณ", "pdf") === "พิมพ์ชนก ศรีสุวรรณ.pdf");
+    const evil = zipEntryName("../../evil/name", "pdf");
+    check("no path traversal survives", !evil.includes("/") && !evil.includes(".."), evil);
+    check("Windows-forbidden characters removed", !/[\\:*?"<>|]/.test(zipEntryName('a:b*c?"d<e>f|g\\h', "pdf")));
+    check("empty name falls back", zipEntryName("   ", "pdf") === "candidate.pdf");
+    const names = uniqueNames(["A.pdf", "a.pdf", "A (2).pdf", "B.pdf"]);
+    check(
+      "duplicate names get unique, case-insensitively",
+      new Set(names.map((n) => n.toLowerCase())).size === names.length,
+      names,
+    );
+    check("first occurrence keeps its name", names[0] === "A.pdf" && names[3] === "B.pdf");
+
+    // Unicode names survive a real zip round-trip (fflate marks them UTF-8,
+    // which is what makes Windows and macOS show Thai instead of mojibake).
+    const thai = zipEntryName("พิมพ์ชนก ศรีสุวรรณ", "pdf");
+    const archive = zipSync({ [thai]: strToU8("x") });
+    check("Thai entry name round-trips through a zip", thai in unzipSync(archive));
   }
 
   console.log("\n--- filenames ---");
