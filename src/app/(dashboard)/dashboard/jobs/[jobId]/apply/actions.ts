@@ -94,6 +94,23 @@ export async function setApplyEnabledAction(
   return { ok: false, error: "Could not create a link. Please try again." };
 }
 
+export async function setShowRequirementsAction(
+  jobPostId: string,
+  show: boolean,
+): Promise<ApplyActionResult> {
+  const allowed = await guard();
+  if (!allowed.ok) return allowed;
+  if (typeof show !== "boolean") return { ok: false, error: "Invalid value." };
+
+  const result = await prisma.jobPost.updateMany({
+    where: { id: jobPostId, orgId: allowed.orgId },
+    data: { applyShowRequirements: show },
+  });
+  if (result.count === 0) return { ok: false, error: "Job post not found." };
+  revalidatePath(`/dashboard/jobs/${jobPostId}/apply`);
+  return { ok: true };
+}
+
 export async function saveJobFormAction(
   jobPostId: string,
   input: unknown,

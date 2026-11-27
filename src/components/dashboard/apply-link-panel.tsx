@@ -6,7 +6,10 @@ import { Check, Copy, ExternalLink, Link2, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { setApplyEnabledAction } from "@/app/(dashboard)/dashboard/jobs/[jobId]/apply/actions";
+import {
+  setApplyEnabledAction,
+  setShowRequirementsAction,
+} from "@/app/(dashboard)/dashboard/jobs/[jobId]/apply/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -42,6 +45,7 @@ export function ApplyLinkPanel({
   jobIsOpen,
   enabled,
   slug,
+  showRequirements,
   sourceCounts,
   disabled,
 }: {
@@ -49,6 +53,7 @@ export function ApplyLinkPanel({
   jobIsOpen: boolean;
   enabled: boolean;
   slug: string | null;
+  showRequirements: boolean;
   sourceCounts: { source: string; count: number }[];
   /** Locked plan or read-only role. */
   disabled: boolean;
@@ -77,6 +82,17 @@ export function ApplyLinkPanel({
     });
   }
 
+  function toggleRequirements(next: boolean) {
+    startTransition(async () => {
+      const result = await setShowRequirementsAction(jobPostId, next);
+      if (!result.ok) {
+        toast.error(t("toggleFailed"), { description: result.error });
+        return;
+      }
+      toast.success(next ? t("requirementsShown") : t("requirementsHidden"));
+    });
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -91,6 +107,18 @@ export function ApplyLinkPanel({
           <Switch checked={enabled} disabled={disabled || pending} onCheckedChange={toggle} />
           {enabled ? t("on") : t("off")}
         </label>
+
+        <div className="space-y-1">
+          <label className="flex items-center gap-3 text-sm">
+            <Switch
+              checked={showRequirements}
+              disabled={disabled || pending}
+              onCheckedChange={toggleRequirements}
+            />
+            {t("showRequirements")}
+          </label>
+          <p className="pl-12 text-xs text-muted-foreground">{t("showRequirementsHint")}</p>
+        </div>
 
         {enabled && !jobIsOpen ? (
           <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">

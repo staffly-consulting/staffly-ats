@@ -72,6 +72,7 @@ export default async function JobApplyPage({ params }: PageProps) {
         jobIsOpen={settings.status === "OPEN"}
         enabled={settings.applyEnabled}
         slug={settings.applySlug}
+        showRequirements={settings.showRequirements}
         sourceCounts={settings.sourceCounts}
         disabled={disabled}
       />

@@ -411,10 +411,15 @@
     "shareHint": "Use a different link for each place you post, to see where applicants come from.",
     "custom": "Custom",
     "customPlaceholder": "e.g. job-fair-2026",
-    "bySource": "Applications by source"
+    "bySource": "Applications by source",
+    "showRequirements": "Show requirements on the apply page",
+    "showRequirementsHint": "Lists this job's screening criteria as \"Requirements\" and \"Nice to have\" (labels only, never weights). Turn off if they're worded as internal notes.",
+    "requirementsShown": "Requirements are shown on the apply page",
+    "requirementsHidden": "Requirements are hidden from the apply page"
   },
   "applyPage": {
     "applyFor": "Apply for",
+    "jobDescription": "Job description",
     "name": "Full name",
     "email": "Email",
     "phone": "Phone",
@@ -443,6 +448,8 @@
       "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
       "invalid": "Please check your answers.",
       "server": "Something went wrong. Please try again in a moment."
-    }
+    },
+    "requirements": "Requirements",
+    "niceToHave": "Nice to have"
   }
 }

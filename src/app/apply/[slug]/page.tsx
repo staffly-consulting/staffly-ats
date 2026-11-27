@@ -90,6 +90,21 @@ export default async function ApplyPage({ params, searchParams }: PageProps) {
     },
   };
 
+  // The right-hand card: description and/or the job's requirements.
+  const details = result.open
+    ? {
+        description: result.page.description,
+        requirements: result.page.requirements,
+        niceToHave: result.page.niceToHave,
+      }
+    : null;
+  const hasDetails = Boolean(
+    details &&
+      (details.description ||
+        details.requirements.length > 0 ||
+        details.niceToHave.length > 0),
+  );
+
   const otherLanguage = language === "th" ? "en" : "th";
   const switchParams = new URLSearchParams();
   if (query.source) switchParams.set("source", query.source);
@@ -104,7 +119,11 @@ export default async function ApplyPage({ params, searchParams }: PageProps) {
           color: branding.resolved.colorForeground,
         }}
       >
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 ${
+            hasDetails ? "max-w-5xl" : "max-w-2xl"
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             {branding.logoUrl ? (
               // A signed URL to a private bucket; next/image would need the
@@ -127,31 +146,79 @@ export default async function ApplyPage({ params, searchParams }: PageProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+      <main
+        className={
+          hasDetails
+            ? "mx-auto max-w-5xl px-4 py-8 sm:px-6"
+            : "mx-auto max-w-2xl px-4 py-8 sm:px-6"
+        }
+      >
         {result.open ? (
           <div className="space-y-6">
-            <div className="space-y-2">
+            <div className="space-y-1">
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {t("applyFor")}
               </p>
               <h1 className="text-2xl font-semibold tracking-tight">{result.page.title}</h1>
-              {result.page.description ? (
-                <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                  {result.page.description}
-                </p>
-              ) : null}
             </div>
-            <ApplyForm
-              slug={slug}
-              source={source}
-              language={language}
-              // Knockout rules stay on the server: sent to the browser, the
-              // required answers would be readable in the page source.
-              fields={result.page.form.fields.map(toPublicField)}
-              labels={labels}
-              brandColor={branding.resolved.color}
-              brandForeground={branding.resolved.colorForeground}
-            />
+
+            {/* Form on the left, job description on the right. On a phone the
+                description comes first, in a shorter scrolling card, so the
+                applicant reads the role before the form. */}
+            <div
+              className={
+                hasDetails
+                  ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
+                  : ""
+              }
+            >
+              {hasDetails && details ? (
+                <aside className="rounded-xl border border-border bg-card lg:sticky lg:top-6 lg:order-2">
+                  <h2 className="border-b border-border px-5 py-3 text-sm font-semibold">
+                    {t("jobDescription")}
+                  </h2>
+                  <div
+                    tabIndex={0}
+                    className="max-h-72 space-y-5 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-muted-foreground lg:max-h-[calc(100svh-8rem)]"
+                  >
+                    {details.description ? (
+                      <p className="whitespace-pre-line">{details.description}</p>
+                    ) : null}
+                    {(
+                      [
+                        ["requirements", details.requirements],
+                        ["niceToHave", details.niceToHave],
+                      ] as const
+                    ).map(([key, items]) =>
+                      items.length > 0 ? (
+                        <section key={key} className="space-y-2">
+                          <h3 className="text-sm font-semibold text-foreground">{t(key)}</h3>
+                          <ul className="list-disc space-y-1 pl-5">
+                            {items.map((item, index) => (
+                              <li key={index}>{item}</li>
+                            ))}
+                          </ul>
+                        </section>
+                      ) : null,
+                    )}
+                  </div>
+                </aside>
+              ) : null}
+
+              <div className="lg:order-1">
+                <ApplyForm
+                  slug={slug}
+                  source={source}
+                  language={language}
+                  // Knockout rules stay on the server: sent to the browser, the
+                  // required answers would be readable in the page source.
+                  fields={result.page.form.fields.map(toPublicField)}
+                  labels={labels}
+                  brandColor={branding.resolved.color}
+                  brandForeground={branding.resolved.colorForeground}
+                />
+              </div>
+            </div>
           </div>
         ) : (
           <div className="rounded-xl border border-border bg-card p-8 text-center">

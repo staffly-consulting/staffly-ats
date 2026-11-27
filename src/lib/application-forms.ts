@@ -2,6 +2,7 @@ import "server-only";
 
 import type { JobPostStatus } from "@prisma/client";
 
+import { readMandatoryCriteria, readOptionalCriteria } from "@/lib/criteria";
 import { prisma } from "@/lib/prisma";
 import { hasFeature, FEATURES } from "@/lib/plans";
 import {
@@ -46,6 +47,7 @@ export interface JobApplySettings {
   status: JobPostStatus;
   applyEnabled: boolean;
   applySlug: string | null;
+  showRequirements: boolean;
   /** Null when the job has never had a form saved. */
   form: ApplicationForm | null;
   sourceCounts: { source: string; count: number }[];
@@ -63,6 +65,7 @@ export async function getJobApplySettings(
       status: true,
       applyEnabled: true,
       applySlug: true,
+      applyShowRequirements: true,
       applicationForm: true,
     },
   });
@@ -80,6 +83,7 @@ export async function getJobApplySettings(
     status: job.status,
     applyEnabled: job.applyEnabled,
     applySlug: job.applySlug,
+    showRequirements: job.applyShowRequirements,
     form: job.applicationForm === null ? null : parseApplicationForm(job.applicationForm),
     sourceCounts: grouped
       .filter((g) => g.source !== null)
@@ -105,6 +109,9 @@ export interface PublicApplyPage {
   title: string;
   description: string | null;
   form: ApplicationForm;
+  /** Criterion labels for the page; both empty when the job hides them. */
+  requirements: string[];
+  niceToHave: string[];
 }
 
 /**
@@ -127,6 +134,9 @@ export async function getPublicApplyPage(
       status: true,
       applyEnabled: true,
       applicationForm: true,
+      applyShowRequirements: true,
+      mandatoryCriteria: true,
+      optionalCriteria: true,
       organization: {
         select: {
           planTier: true,
@@ -153,6 +163,14 @@ export async function getPublicApplyPage(
       title: job.title,
       description: job.description,
       form: parseApplicationForm(job.applicationForm),
+      // Labels only. Weights, criterion types and preferred universities stay
+      // internal: this is a public page.
+      requirements: job.applyShowRequirements
+        ? readMandatoryCriteria(job.mandatoryCriteria).map((c) => c.label)
+        : [],
+      niceToHave: job.applyShowRequirements
+        ? readOptionalCriteria(job.optionalCriteria).criteria.map((c) => c.label)
+        : [],
     },
   };
 }

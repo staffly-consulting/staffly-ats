@@ -199,6 +199,10 @@ model JobPost {
   /// kept when it is turned off, so a re-enabled link is the same URL.
   applySlug               String?       @unique
   applyEnabled            Boolean       @default(false)
+  /// Show the screening criteria (labels only, never weights) on the apply
+  /// page as "Requirements" / "Nice to have". A switch because criteria are
+  /// written for the screener and are sometimes worded as internal notes.
+  applyShowRequirements   Boolean       @default(true)
 
   organization Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   createdBy    OrgMember?       @relation("CreatedBy", fields: [createdById], references: [id])
