@@ -6,6 +6,7 @@ import {
   Archive,
   ArrowLeft,
   Download,
+  Link2,
   Inbox,
   Pencil,
   Target,
@@ -59,6 +60,7 @@ function readFilters(
     decision: parseDecisionFilter(one("decision")),
     university: one("university") || undefined,
     nationality: one("nationality") || undefined,
+    source: one("source")?.slice(0, 40) || undefined,
   };
 }
 
@@ -93,6 +95,7 @@ export default async function JobCandidatesPage({
     "nationality",
     "decision",
     "unread",
+    "source",
   ]) {
     const value = resolvedSearchParams[key];
     const single = Array.isArray(value) ? value[0] : value;
@@ -152,6 +155,14 @@ export default async function JobCandidatesPage({
         description={job.description ?? "No description yet."}
         actions={
           <>
+            {/* Shown to every role: viewers can read the link and the
+                per-source counts; the page itself locks editing. */}
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/jobs/${job.id}/apply`}>
+                <Link2 className="size-4" />
+                Apply link
+              </Link>
+            </Button>
             {canWrite ? (
               <>
                 <Button asChild variant="outline">
@@ -265,6 +276,7 @@ export default async function JobCandidatesPage({
           candidates={candidates}
           universities={facets.universities}
           nationalities={facets.nationalities}
+          sources={facets.sources}
           totalCount={facets.total}
         />
       </section>

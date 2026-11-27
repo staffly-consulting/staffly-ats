@@ -4,6 +4,7 @@ import { extractResume, type ResumeSource } from "@/lib/extraction";
 import { prisma } from "@/lib/prisma";
 import { extractResumeText, supportsVisionFallback } from "@/lib/resume-text";
 import { downloadObject } from "@/lib/storage";
+import { isApplyLinkSource } from "@/lib/validations/application-form";
 
 /**
  * `candidate/created` → read the resume → populate `extractedData`.
@@ -234,6 +235,16 @@ export const extractResumeFunction = inngest.createFunction(
     const assignedJobPostId = await step.run("save-extraction", async () => {
       const data = outcome.data;
 
+      // An apply-form applicant typed their own name, email and phone; those
+      // beat anything read off the document, and the form's duplicate check
+      // depends on the email staying what they entered. Inbox candidates only
+      // have the envelope's guess, which the resume should replace.
+      const current = await prisma.candidate.findUnique({
+        where: { id: candidateId },
+        select: { source: true },
+      });
+      const keepContact = isApplyLinkSource(current?.source);
+
       const updated = await prisma.candidate.update({
         where: { id: candidateId },
         data: {
@@ -241,9 +252,9 @@ export const extractResumeFunction = inngest.createFunction(
           // Only overwrite when the document actually gave us something. A null
           // from extraction means "the resume did not say", which is worse than
           // the envelope guess we already have.
-          ...(data.fullName ? { name: data.fullName } : {}),
-          ...(data.email ? { email: data.email } : {}),
-          ...(data.phone ? { phone: data.phone } : {}),
+          ...(data.fullName && !keepContact ? { name: data.fullName } : {}),
+          ...(data.email && !keepContact ? { email: data.email } : {}),
+          ...(data.phone && !keepContact ? { phone: data.phone } : {}),
           ...(data.nationality ? { nationality: data.nationality } : {}),
           status: "EXTRACTED",
         },

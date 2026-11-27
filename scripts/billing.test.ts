@@ -153,6 +153,15 @@ check(
 );
 
 check(
+  "Shortlist has NO apply links",
+  !hasFeature(org("SHORTLIST"), FEATURES.APPLY_LINKS),
+);
+check(
+  "Pipeline has apply links",
+  hasFeature(org("PIPELINE"), FEATURES.APPLY_LINKS),
+);
+
+check(
   "Shortlist has NO API/export",
   !hasFeature(org("SHORTLIST"), FEATURES.API_ACCESS),
 );

@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  ClipboardList,
   Inbox,
   Mail,
   Settings,
@@ -19,6 +20,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", labelKey: "jobPosts", icon: Briefcase },
+  { href: "/dashboard/forms", labelKey: "formTemplates", icon: ClipboardList },
   { href: "/dashboard/inbox", labelKey: "inbox", icon: Inbox },
   { href: "/dashboard/issues", labelKey: "issues", icon: TriangleAlert },
   {

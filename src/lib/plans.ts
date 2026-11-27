@@ -139,6 +139,8 @@ export const FEATURES = {
    * to the data.
    */
   BRANDED_PROFILES: "BRANDED_PROFILES",
+  /** Public apply links with per-job application forms. */
+  APPLY_LINKS: "APPLY_LINKS",
 } as const;
 
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
@@ -149,6 +151,7 @@ const FEATURE_MINIMUM: Record<Feature, PlanTier> = {
   UNIVERSITY_PREFERENCES: "PIPELINE",
   API_ACCESS: "TALENT_POOL",
   BRANDED_PROFILES: "PIPELINE",
+  APPLY_LINKS: "PIPELINE",
 };
 
 export const FEATURE_LABELS: Record<Feature, string> = {
@@ -156,6 +159,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   UNIVERSITY_PREFERENCES: "University preferences",
   API_ACCESS: "API access and integrations",
   BRANDED_PROFILES: "Branding and client-ready candidate profiles",
+  APPLY_LINKS: "Apply links and application forms",
 };
 
 /**

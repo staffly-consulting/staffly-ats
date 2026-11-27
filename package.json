@@ -30,6 +30,7 @@
     "test:permissions": "tsx scripts/permissions.test.ts",
     "test:branding": "tsx scripts/branding.test.ts",
     "test:profile-pdf": "tsx scripts/profile-pdf.test.ts",
+    "test:apply-form": "tsx scripts/apply-form.test.ts",
     "test:rls": "tsx scripts/rls-coverage.test.ts",
     "test:hidden-text": "tsx --conditions=react-server scripts/hidden-text.test.ts",
     "seed:sample": "tsx --conditions=react-server scripts/seed-sample-data.ts"

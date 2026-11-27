@@ -11,6 +11,10 @@ import {
   type ExtractedResumeData,
 } from "@/lib/validations/resume";
 import {
+  parseStoredAnswers,
+  type StoredAnswer,
+} from "@/lib/validations/application-form";
+import {
   parseScoreBreakdown,
   type CriterionResult,
 } from "@/lib/validations/scoring";
@@ -104,6 +108,10 @@ export interface JobPostCandidate {
   referral: boolean;
   /** When someone first opened this candidate. Null means nobody has. */
   readAt: string | null;
+  /** "email", an apply-link source ("linkedin", "direct"…), or null (older rows). */
+  source: string | null;
+  /** Apply-form answers, labelled as the applicant saw them. Empty for email. */
+  applicationAnswers: StoredAnswer[];
 }
 
 /**
@@ -128,6 +136,8 @@ export interface CandidateQueryFilters {
   decision?: DecisionFilter;
   /** Only candidates nobody has opened yet. */
   unreadOnly?: boolean;
+  /** Exact `Candidate.source` value. */
+  source?: string;
 }
 
 function buildWhere(
@@ -168,6 +178,8 @@ function buildWhere(
   if (filters.unreadOnly) where.readAt = null;
 
   if (filters.nationality) where.nationality = filters.nationality;
+
+  if (filters.source) where.source = filters.source;
 
   if (filters.university) {
     // University lives inside the extractedData Json column, so this is a JSON
@@ -226,6 +238,8 @@ export async function listJobPostCandidates(
       ingestedAt: true,
       referral: { select: { id: true } },
       readAt: true,
+      source: true,
+      applicationAnswers: true,
       // Ordered so the newest score wins if several ever exist.
       scores: {
         select: {
@@ -271,6 +285,8 @@ export async function listJobPostCandidates(
     extracted: parseExtractedData(row.extractedData),
     referral: row.referral !== null,
     readAt: row.readAt?.toISOString() ?? null,
+    source: row.source,
+    applicationAnswers: parseStoredAnswers(row.applicationAnswers),
   }));
 }
 
@@ -341,18 +357,25 @@ export async function getCandidateResumeKey(
 export async function getCandidateFacets(
   orgId: string,
   jobPostId: string,
-): Promise<{ universities: string[]; nationalities: string[]; total: number }> {
+): Promise<{
+  universities: string[];
+  nationalities: string[];
+  sources: string[];
+  total: number;
+}> {
   const rows = await prisma.candidate.findMany({
     where: { orgId, jobPostId },
-    select: { nationality: true, extractedData: true },
+    select: { nationality: true, extractedData: true, source: true },
     take: 1000,
   });
 
   const universities = new Set<string>();
   const nationalities = new Set<string>();
+  const sources = new Set<string>();
 
   for (const row of rows) {
     if (row.nationality) nationalities.add(row.nationality);
+    if (row.source) sources.add(row.source);
     const parsed = parseExtractedData(row.extractedData);
     if (parsed?.university) universities.add(parsed.university);
   }
@@ -360,6 +383,7 @@ export async function getCandidateFacets(
   return {
     universities: [...universities].sort(),
     nationalities: [...nationalities].sort(),
+    sources: [...sources].sort(),
     total: rows.length,
   };
 }

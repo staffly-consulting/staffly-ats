@@ -7,6 +7,10 @@ import { computeScore } from "@/lib/scoring";
 import { judgeCandidate } from "@/lib/scoring-ai";
 import { parseExtractedData } from "@/lib/validations/resume";
 import { buildScoreBreakdown } from "@/lib/validations/scoring";
+import {
+  knockoutResults,
+  parseStoredAnswers,
+} from "@/lib/validations/application-form";
 
 /**
  * `candidate/ready-for-scoring` → a `CandidateScore` row.
@@ -74,6 +78,7 @@ export const scoreCandidateFunction = inngest.createFunction(
           extractedData: true,
           referral: { select: { id: true } },
           hiddenTextNote: true,
+          applicationAnswers: true,
           jobPost: {
             select: {
               id: true,
@@ -137,6 +142,12 @@ export const scoreCandidateFunction = inngest.createFunction(
           ? candidate.jobPost.referralBonusWeight
           : 0,
         preferredUniversityNames: preferredUniversities.map((u) => u.name),
+        // Apply-form requirements, judged here by code from the answers as
+        // they were given (rule snapshot included). Empty for emailed
+        // candidates.
+        knockouts: knockoutResults(
+          parseStoredAnswers(candidate.applicationAnswers),
+        ),
       };
     });
 
@@ -147,10 +158,11 @@ export const scoreCandidateFunction = inngest.createFunction(
       return { skipped: context.skip };
     }
 
-    if (
-      context.mandatoryCriteria.length === 0 &&
-      context.optionalCriteria.length === 0
-    ) {
+    const hasAiCriteria =
+      context.mandatoryCriteria.length > 0 ||
+      context.optionalCriteria.length > 0;
+
+    if (!hasAiCriteria && context.knockouts.length === 0) {
       logger.warn(
         `[score-candidate] job post ${context.jobPostId} has no criteria; nothing to score against`,
       );
@@ -167,13 +179,25 @@ export const scoreCandidateFunction = inngest.createFunction(
     // -------------------------------------------------------------------
     // 2. Per-criterion verdicts from the model. No numbers involved.
     // -------------------------------------------------------------------
-    const outcome = await step.run("judge-criteria", () =>
-      judgeCandidate({
-        profile: context.profile,
-        mandatoryCriteria: context.mandatoryCriteria,
-        optionalCriteria: context.optionalCriteria,
-      }),
-    );
+    // A job judged only on apply-form requirements needs no model call: there
+    // is nothing for the model to read the resume against.
+    const outcome = hasAiCriteria
+      ? await step.run("judge-criteria", () =>
+          judgeCandidate({
+            profile: context.profile,
+            mandatoryCriteria: context.mandatoryCriteria,
+            optionalCriteria: context.optionalCriteria,
+          }),
+        )
+      : {
+          ok: true as const,
+          data: {
+            criteria: [] as { criterionId: string; met: boolean; rationale: string }[],
+            overallRationale:
+              "Scored on the application's required answers only; this job has no screening criteria.",
+          },
+          usage: null,
+        };
 
     if (outcome.usage) {
       logger.info("[score-candidate] usage", {
@@ -219,6 +243,7 @@ export const scoreCandidateFunction = inngest.createFunction(
       candidateUniversity: context.profile.university,
       preferredUniversityNames: context.preferredUniversityNames,
       hiddenTextNote: context.hiddenTextNote,
+      knockouts: context.knockouts,
     });
 
     // -------------------------------------------------------------------

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { DECISION_LABELS, DECISION_STATUSES } from "@/lib/hiring-stage";
 import { SCORE_FILTER_OPTIONS } from "@/lib/score";
+import { sourceLabel } from "@/lib/validations/application-form";
 import { cn, pluralize } from "@/lib/utils";
 
 /**
@@ -38,6 +39,7 @@ export const ANY = "all";
 export function CandidateFilterBar({
   universities,
   nationalities,
+  sources,
   resultCount,
   totalCount,
   query,
@@ -45,6 +47,8 @@ export function CandidateFilterBar({
 }: {
   universities: string[];
   nationalities: string[];
+  /** Distinct `Candidate.source` values on this job. */
+  sources: string[];
   resultCount: number;
   totalCount: number;
   query: string;
@@ -62,8 +66,10 @@ export function CandidateFilterBar({
   const flaggedOnly = searchParams.get("flagged") === "1";
   const unreadOnly = searchParams.get("unread") === "1";
   const decision = searchParams.get("decision") ?? ANY;
+  const source = searchParams.get("source") ?? ANY;
 
   const hasServerFilter =
+    source !== ANY ||
     minScore !== "0" ||
     university !== ANY ||
     nationality !== ANY ||
@@ -187,6 +193,26 @@ export function CandidateFilterBar({
               ))}
             </SelectContent>
           </Select>
+
+          {/* Only once there is more than one source to choose between. */}
+          {sources.length > 1 ? (
+            <Select
+              value={source}
+              onValueChange={(value) => setParam("source", value)}
+            >
+              <SelectTrigger className="w-full lg:w-40" aria-label="Source">
+                <SelectValue placeholder="Any source" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ANY}>Any source</SelectItem>
+                {sources.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {sourceLabel(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-4">

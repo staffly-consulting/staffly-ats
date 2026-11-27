@@ -7,6 +7,7 @@ import { DECISION_LABELS, isDecisionStatus } from "@/lib/hiring-stage";
 import type { JobPostSummary } from "@/lib/job-posts";
 import { SCORE_THRESHOLDS } from "@/lib/score";
 import type { Criterion } from "@/lib/types";
+import { formatAnswer, sourceLabel } from "@/lib/validations/application-form";
 
 /**
  * The shortlist export: a real .xlsx workbook, not a CSV.
@@ -133,6 +134,12 @@ const COLUMNS: ColumnSpec[] = [
     header: "Nationality",
     width: 14,
     value: (c) => text(c.extracted?.nationality ?? c.nationality),
+    type: String,
+  },
+  {
+    header: "Source",
+    width: 12,
+    value: (c) => (c.source ? sourceLabel(c.source) : "—"),
     type: String,
   },
   {
@@ -267,14 +274,44 @@ const COLUMNS: ColumnSpec[] = [
   },
 ];
 
-function candidateSheet(candidates: JobPostCandidate[]): SheetData {
-  const header = COLUMNS.map((column) => ({
+/**
+ * One column per apply-form question, appended after the fixed columns.
+ *
+ * Built from the answers actually present, in first-seen order, keyed by the
+ * question's id — so a question renamed after some people answered it stays
+ * one column, headed by the label the first of them saw. Candidates who did
+ * not answer (emailed in, or applied before the question existed) get "—".
+ */
+function answerColumns(candidates: JobPostCandidate[]): ColumnSpec[] {
+  const seen = new Map<string, string>();
+  for (const candidate of candidates) {
+    for (const answer of candidate.applicationAnswers) {
+      if (!seen.has(answer.fieldId)) seen.set(answer.fieldId, answer.label);
+    }
+  }
+
+  return [...seen].map(([fieldId, label]) => ({
+    header: label,
+    width: 24,
+    value: (c: JobPostCandidate) => {
+      const answer = c.applicationAnswers.find((a) => a.fieldId === fieldId);
+      return answer ? formatAnswer(answer.value) : "—";
+    },
+    type: String,
+  }));
+}
+
+function candidateSheet(
+  candidates: JobPostCandidate[],
+  columns: ColumnSpec[],
+): SheetData {
+  const header = columns.map((column) => ({
     value: column.header,
     ...HEADER,
   }));
 
   const rows = candidates.map((candidate, index) =>
-    COLUMNS.map((column) => {
+    columns.map((column) => {
       const value = column.value(candidate, index);
 
       // An absent value is the bare cell `null`, not `{ value: null }`: the
@@ -372,12 +409,13 @@ export async function buildCandidateWorkbook(
   context: ExportContext,
 ): Promise<Buffer> {
   const ordered = forShortlist(context.candidates);
+  const columns = [...COLUMNS, ...answerColumns(ordered)];
 
   return writeXlsxFile([
     {
       sheet: "Candidates",
-      data: candidateSheet(ordered),
-      columns: COLUMNS.map((column) => ({ width: column.width })),
+      data: candidateSheet(ordered, columns),
+      columns: columns.map((column) => ({ width: column.width })),
       // The header row stays visible while scrolling four hundred candidates.
       stickyRowsCount: 1,
     },

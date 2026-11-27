@@ -33,6 +33,7 @@ import {
   retryExtractionAction,
   type CandidateDecision,
 } from "@/app/(dashboard)/dashboard/candidate-actions";
+import { ApplicationAnswers } from "@/components/dashboard/application-answers";
 import { CandidateNotes } from "@/components/dashboard/candidate-notes";
 import { CandidateStageSelect } from "@/components/dashboard/candidate-stage-select";
 import { ClosePositionDialog } from "@/components/dashboard/close-position-dialog";
@@ -662,6 +663,11 @@ export function CandidateDetailSheet({
                   }
                 />
               </section>
+
+              <ApplicationAnswers
+                source={candidate.source}
+                answers={candidate.applicationAnswers}
+              />
 
               {candidate.status === "ERROR" ? (
                 <section className="rounded-lg border border-danger/25 bg-danger/5 p-4">

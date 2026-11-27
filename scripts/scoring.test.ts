@@ -483,6 +483,45 @@ console.log("\n--- determinism ---");
   console.log(`       (score: ${runs[0]})`);
 }
 
+console.log("\n--- apply-form knockouts join the mandatory gate ---");
+{
+  const knockout = (met: boolean) => ({
+    fieldId: "nights",
+    label: "Can you work nights?",
+    met,
+    rationale: met ? "answered Yes" : "answered No; requires Yes",
+  });
+  const criteria = {
+    mandatoryCriteria: [mandatory("m1")],
+    optionalCriteria: [optional("o1", 10)],
+    judgements: allMet(mandatory("m1"), optional("o1", 10)),
+  };
+
+  const passed = score({ ...criteria, knockouts: [knockout(true)] });
+  check("met knockout leaves a qualified score alone", passed.mandatoryPassed && passed.overallScore === 100, passed);
+
+  const failed = score({ ...criteria, knockouts: [knockout(false)] });
+  check("failed knockout fails the mandatory gate", failed.mandatoryPassed === false);
+  check(
+    `failed knockout caps the score at ${SCORING.UNQUALIFIED_MAX}`,
+    failed.overallScore <= SCORING.UNQUALIFIED_MAX,
+    failed.overallScore,
+  );
+  check(
+    "failed knockout appears in the breakdown as a mandatory line",
+    failed.criteriaResults.some(
+      (r) => r.criterionId === "knockout:nights" && r.isMandatory && !r.met,
+    ),
+  );
+  check("1 of 2 unmet raises the near-miss flag", failed.flagged, failed.flagReason);
+
+  const knockoutOnly = score({ knockouts: [knockout(true)] });
+  check("job with only knockouts: all met scores as qualified", knockoutOnly.mandatoryPassed);
+
+  const noKnockouts = score({ ...criteria });
+  check("no knockouts: unchanged from before", noKnockouts.overallScore === 100);
+}
+
 console.log(
   failures === 0 ? "\nALL CHECKS PASSED\n" : `\n${failures} CHECK(S) FAILED\n`,
 );

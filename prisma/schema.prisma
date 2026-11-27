@@ -72,6 +72,7 @@ model Organization {
 
   members         OrgMember[]
   jobPosts        JobPost[]
+  formTemplates   FormTemplate[]
   emailInboxes    EmailInbox[]
   candidates      Candidate[]
   candidateNotes  CandidateNote[]
@@ -188,6 +189,17 @@ model JobPost {
   updatedAt               DateTime      @updatedAt
   closedAt                DateTime?
 
+  // --- Public apply link ---------------------------------------------------
+  /// This job's own copy of its application form — `{ fields: [...] }`, see
+  /// `src/lib/validations/application-form.ts`. Copied from a template, then
+  /// edited freely: later template edits never change a live form. Null means
+  /// the built-in fields only (name, email, phone, resume, consent).
+  applicationForm         Json?
+  /// The `/apply/{slug}` path. Null until the link is first turned on, and
+  /// kept when it is turned off, so a re-enabled link is the same URL.
+  applySlug               String?       @unique
+  applyEnabled            Boolean       @default(false)
+
   organization Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   createdBy    OrgMember?       @relation("CreatedBy", fields: [createdById], references: [id])
   candidates   Candidate[]
@@ -276,6 +288,13 @@ model Candidate {
   /// is the product failing, not the customer consuming something, and putting
   /// a price on fixing our own extraction failure is the wrong incentive.
   rescoreCount    Int             @default(0)
+  /// Where the application came from: "email" for the forwarding inbox, or
+  /// the apply link's `?source=` value ("linkedin", "direct", …). Null on
+  /// candidates that predate source tracking.
+  source          String?
+  /// Apply-form answers, each stored WITH its question label and type, so a
+  /// later edit to the form never orphans or relabels an existing answer.
+  applicationAnswers Json?
   ingestedAt      DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -287,7 +306,31 @@ model Candidate {
 
   @@index([orgId, jobPostId])
   @@index([orgId, status])
+  /// The apply form's duplicate check: one application per email per job.
+  /// Not unique — the email inbox legitimately creates several candidates
+  /// from one sender (an agency forwarding three CVs).
+  @@index([jobPostId, email])
   @@map("candidates")
+}
+
+/// A reusable application form. Jobs COPY its fields into
+/// `JobPost.applicationForm`; nothing references a template after that.
+model FormTemplate {
+  id        String   @id @default(uuid())
+  orgId     String
+  name      String
+  /// `{ fields: [...] }` — see `src/lib/validations/application-form.ts`.
+  fields    Json
+  /// Pre-selected when a job's form is first set up. At most one per org,
+  /// kept so by the action that sets it.
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("form_templates")
 }
 
 enum CandidateStatus {

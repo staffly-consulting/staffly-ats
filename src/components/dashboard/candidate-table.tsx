@@ -41,6 +41,7 @@ import {
   getScoreBand,
 } from "@/lib/score";
 import { cn, formatDate } from "@/lib/utils";
+import { sourceLabel } from "@/lib/validations/application-form";
 
 /**
  * Candidates assigned to a job post.
@@ -70,6 +71,7 @@ export function CandidateTable({
   candidates,
   universities,
   nationalities,
+  sources,
   totalCount,
   canDecide,
   jobPost,
@@ -78,6 +80,7 @@ export function CandidateTable({
   candidates: JobPostCandidate[];
   universities: string[];
   nationalities: string[];
+  sources: string[];
   /** Unfiltered count, for the "showing X of Y" line. */
   totalCount: number;
   /**
@@ -211,6 +214,7 @@ export function CandidateTable({
       <CandidateFilterBar
         universities={universities}
         nationalities={nationalities}
+        sources={sources}
         resultCount={visible.length}
         totalCount={totalCount}
         query={query}
@@ -395,7 +399,11 @@ export function CandidateTable({
                         {candidate.email ?? "no address"}
                       </span>
                     </div>
-                    {!candidate.extracted ? (
+                    {candidate.source && candidate.source !== "email" ? (
+                      <span className="text-[10px] text-muted-foreground/70">
+                        via {sourceLabel(candidate.source)}
+                      </span>
+                    ) : !candidate.extracted ? (
                       <span className="text-[10px] text-muted-foreground/70">
                         from email sender
                       </span>

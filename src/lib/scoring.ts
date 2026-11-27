@@ -5,6 +5,7 @@ import type {
   CriterionResult,
   ScoringResult,
 } from "@/lib/validations/scoring";
+import type { KnockoutResult } from "@/lib/validations/application-form";
 
 /**
  * The deterministic half of scoring.
@@ -63,6 +64,13 @@ export interface ScoringInputs {
    * model — a claim about manipulation must not itself be manipulable.
    */
   hiddenTextNote?: string | null;
+  /**
+   * Apply-form requirements ("must answer Yes"), already judged by
+   * `knockoutResults` from the stored answers. Each joins the mandatory gate
+   * exactly like an AI-judged mandatory criterion — but its verdict comes
+   * from our code, not the model.
+   */
+  knockouts?: KnockoutResult[];
 }
 
 const UNIVERSITY_STOPWORDS = new Set([
@@ -301,6 +309,19 @@ export function computeScore(inputs: ScoringInputs): ScoringResult {
       };
     },
   );
+
+  // Knockouts are mandatory criteria judged by code. Prefixed ids keep them
+  // distinct from criterion ids in the breakdown.
+  for (const knockout of inputs.knockouts ?? []) {
+    mandatoryResults.push({
+      criterionId: `knockout:${knockout.fieldId}`,
+      label: knockout.label,
+      isMandatory: true,
+      met: knockout.met,
+      points: 0,
+      rationale: knockout.rationale,
+    });
+  }
 
   const mandatoryTotal = mandatoryResults.length;
   const mandatoryMet = mandatoryResults.filter((r) => r.met).length;

@@ -10,6 +10,7 @@ import { buildCandidateWorkbook, exportFilename } from "@/lib/candidate-export";
 import { DECISION_LABELS, parseDecisionFilter } from "@/lib/hiring-stage";
 import { getJobPost } from "@/lib/job-posts";
 import { PERMISSIONS } from "@/lib/permissions";
+import { sourceLabel } from "@/lib/validations/application-form";
 
 /**
  * GET /api/job-posts/[id]/export — the candidate list as an .xlsx workbook.
@@ -52,6 +53,7 @@ function readFilters(params: URLSearchParams): CandidateQueryFilters {
     university: one("university"),
     nationality: one("nationality"),
     decision: parseDecisionFilter(params.get("decision")),
+    source: one("source"),
   };
 }
 
@@ -72,6 +74,7 @@ function describeFilters(filters: CandidateQueryFilters): string | null {
   }
   if (filters.university) parts.push(`university: ${filters.university}`);
   if (filters.nationality) parts.push(`nationality: ${filters.nationality}`);
+  if (filters.source) parts.push(`source: ${sourceLabel(filters.source)}`);
 
   return parts.length === 0 ? null : parts.join("; ");
 }

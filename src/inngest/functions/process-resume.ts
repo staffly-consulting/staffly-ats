@@ -14,6 +14,7 @@ import {
   resolveAttachmentDownload,
 } from "@/lib/resend-inbound";
 import { recordApplicationUsage } from "@/lib/usage";
+import { EMAIL_SOURCE } from "@/lib/validations/application-form";
 import {
   rawEmailObjectPath,
   resumeObjectPath,
@@ -464,6 +465,7 @@ export const processInboundResume = inngest.createFunction(
             email: data.fromEmail,
             resumeFileUrl: uploaded.key,
             rawEmailSource: rawEmailKey,
+            source: EMAIL_SOURCE,
             status: "NEW",
           },
           update: {},
