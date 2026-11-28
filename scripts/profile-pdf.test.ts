@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { strToU8, unzipSync, zipSync } from "fflate";
+import { extractText, getDocumentProxy } from "unpdf";
 
 import { profileFilename, renderProfilePdf } from "../src/lib/profile-pdf/render";
 import type { ProfileBrand, ProfileData } from "../src/lib/profile-pdf/render";
@@ -243,6 +244,23 @@ async function main() {
         pdf.subarray(0, 5).toString() === "%PDF-",
         pdf.subarray(0, 8).toString(),
       );
+
+      // Read the text back. The fixed footer once vanished silently (an
+      // inherited lineHeight drops it) while every other check stayed green.
+      const { totalPages, text } = await extractText(
+        await getDocumentProxy(new Uint8Array(pdf)),
+        { mergePages: true },
+      );
+      check(`${label}: footer text is printed`, text.includes("Presented by Acme Recruitment"));
+      check(`${label}: page numbers are printed`, text.includes(`Page 1 of ${totalPages}`));
+      check(`${label}: fits on one page`, totalPages === 1, totalPages);
+      if (data.contact.kind === "recruiter") {
+        check(
+          `${label}: candidate's email is NOT printed when contact is hidden`,
+          !text.includes(extracted.email ?? "never"),
+        );
+      }
+
       if (outDir) fs.writeFileSync(path.join(outDir, `${label}.pdf`), pdf);
     } catch (error) {
       check(`${label}: renders a PDF`, false, error);

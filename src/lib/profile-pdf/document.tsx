@@ -60,7 +60,12 @@ const styles = StyleSheet.create({
   page: {
     fontFamily: PROFILE_FONT,
     fontSize: 10,
-    lineHeight: 1.45,
+    // No lineHeight, anywhere. On the Page (or any container) it makes
+    // @react-pdf/renderer silently drop the fixed footer's text — footer line
+    // and page numbers vanish — and on individual Text it compounds with
+    // Sarabun's already generous natural line spacing into near double
+    // spacing. The font's own spacing reads well; `profile-pdf.test.ts`
+    // checks the footer is actually printed.
     color: INK,
     paddingBottom: 56,
   },

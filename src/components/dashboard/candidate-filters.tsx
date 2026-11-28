@@ -104,8 +104,11 @@ export function CandidateFilterBar({
         pending && "opacity-60",
       )}
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative min-w-0 flex-1">
+      {/* One row only on very wide screens. Below that the search keeps its
+          own full-width row: squeezed beside four or five selects it once
+          collapsed to zero width, leaving its icon on top of "Any score". */}
+      <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center">
+        <div className="relative min-w-0 flex-1 2xl:min-w-56">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
@@ -116,13 +119,13 @@ export function CandidateFilterBar({
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:items-center">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] 2xl:flex 2xl:items-center">
           <Select
             value={minScore}
             onValueChange={(value) => setParam("minScore", value)}
           >
             <SelectTrigger
-              className="w-full lg:w-40"
+              className="w-full 2xl:w-40"
               aria-label="Minimum score"
             >
               <SelectValue placeholder="Any score" />
@@ -144,7 +147,7 @@ export function CandidateFilterBar({
             onValueChange={(value) => setParam("decision", value)}
           >
             <SelectTrigger
-              className="w-full lg:w-44"
+              className="w-full 2xl:w-44"
               aria-label="Hiring decision"
             >
               <SelectValue placeholder="Any decision" />
@@ -164,7 +167,7 @@ export function CandidateFilterBar({
             value={university}
             onValueChange={(value) => setParam("university", value)}
           >
-            <SelectTrigger className="w-full lg:w-52" aria-label="University">
+            <SelectTrigger className="w-full 2xl:w-52" aria-label="University">
               <SelectValue placeholder="Any university" />
             </SelectTrigger>
             <SelectContent>
@@ -181,7 +184,7 @@ export function CandidateFilterBar({
             value={nationality}
             onValueChange={(value) => setParam("nationality", value)}
           >
-            <SelectTrigger className="w-full lg:w-44" aria-label="Nationality">
+            <SelectTrigger className="w-full 2xl:w-44" aria-label="Nationality">
               <SelectValue placeholder="Any nationality" />
             </SelectTrigger>
             <SelectContent>
@@ -200,7 +203,7 @@ export function CandidateFilterBar({
               value={source}
               onValueChange={(value) => setParam("source", value)}
             >
-              <SelectTrigger className="w-full lg:w-40" aria-label="Source">
+              <SelectTrigger className="w-full 2xl:w-40" aria-label="Source">
                 <SelectValue placeholder="Any source" />
               </SelectTrigger>
               <SelectContent>

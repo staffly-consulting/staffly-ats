@@ -137,7 +137,16 @@ export async function POST(
       return fail("closed", 410);
     }
 
-    const verdict = await classifyDocument(bytes, `resume.${type.extension}`, type.contentType);
+    // A COPY: the PDF reader inside the classifier transfers (detaches) the
+    // buffer it is given, which would leave `bytes` empty for the upload
+    // below — "Cannot perform ArrayBuffer.prototype.slice on a detached
+    // ArrayBuffer". The inbox path never hit this because it decodes a fresh
+    // Buffer for each use.
+    const verdict = await classifyDocument(
+      bytes.slice(),
+      `resume.${type.extension}`,
+      type.contentType,
+    );
     if (!verdict.keep) {
       console.info(`[apply] rejected upload for ${page.jobPostId}: ${verdict.reason}`);
       return fail("notResume", 422);

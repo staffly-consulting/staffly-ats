@@ -14,7 +14,7 @@ function EmailIllustration() {
       <div className="truncate rounded-xl border border-border bg-card px-4 py-3 text-muted-foreground">
         To: <span className="text-brand">acme@mail.stafflyconsulting.com</span>
       </div>
-      {["Mariam Haddad", "Sofia Lindqvist"].map((name, index) => (
+      {["Narissara Wongsawat", "Thanawat Srisuk"].map((name, index) => (
         <div
           key={name}
           className={cn(
@@ -35,8 +35,8 @@ function EmailIllustration() {
 }
 
 const EXTRACTED_FIELDS = [
-  { label: "Name", value: "Mariam Haddad" },
-  { label: "Location", value: "Lisbon, PT" },
+  { label: "Name", value: "Narissara Wongsawat" },
+  { label: "Location", value: "Bangkok, TH" },
   { label: "Experience", value: "8 years" },
 ];
 

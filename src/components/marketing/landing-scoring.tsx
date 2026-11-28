@@ -31,10 +31,10 @@ const SAMPLE_CRITERIA = [
     note: "Contributed to a monolith split, did not lead it.",
   },
   {
-    label: "Works EU business hours",
+    label: "Works Bangkok office hours",
     weight: "Low",
     verdict: "met" as const,
-    note: "Based in Lisbon.",
+    note: "Based in Bangkok.",
   },
 ];
 
@@ -82,9 +82,9 @@ export function LandingScoring() {
         <div className="rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-8">
           <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
             <div className="min-w-0">
-              <p className="truncate font-semibold">Mariam Haddad</p>
+              <p className="truncate font-semibold">Narissara Wongsawat</p>
               <p className="truncate text-sm text-slate-400">
-                Senior Backend Engineer · 8 yrs · Lisbon
+                Senior Backend Engineer · 8 yrs · Bangkok
               </p>
             </div>
             <span className="text-5xl leading-none font-semibold text-emerald-400 tabular-nums">

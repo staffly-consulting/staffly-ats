@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 
 /** Illustrative, not real people. Ordered by score, as the product ranks them. */
 const SAMPLE_CANDIDATES = [
-  { name: "Mariam Haddad", detail: "8 yrs · Lisbon", score: 92 },
-  { name: "Sofia Lindqvist", detail: "9 yrs · Stockholm", score: 88 },
-  { name: "Tomás Ferreira", detail: "6 yrs · São Paulo", score: 78 },
-  { name: "Jonas Weber", detail: "4 yrs · Munich", score: 34 },
+  { name: "Narissara Wongsawat", detail: "8 yrs · Bangkok", score: 92 },
+  { name: "Thanawat Srisuk", detail: "9 yrs · Chiang Mai", score: 88 },
+  { name: "Kanokwan Phromma", detail: "6 yrs · Khon Kaen", score: 78 },
+  { name: "Chatchai Rattanapong", detail: "4 yrs · Phuket", score: 34 },
 ];
 
 /**
